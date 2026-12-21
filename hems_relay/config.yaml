@@ -1,0 +1,21 @@
+name: HEMS Discovery Relay
+slug: hems_discovery_relay
+description: Forward local ECHONET Lite discovery requests to selected devices
+version: "0.1.1"
+url: https://github.com/deruta1992/hems-discovery-relay
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: manual
+host_network: true
+init: false
+options:
+  local_ip: ""
+  targets: []
+  observe_only: true
+schema:
+  local_ip: str
+  targets:
+    - str
+  observe_only: bool
