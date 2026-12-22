@@ -14,8 +14,10 @@ options:
   local_ip: ""
   targets: []
   observe_only: true
+  source_port: 0
 schema:
   local_ip: str
   targets:
     - str
   observe_only: bool
+  source_port: int(0,65535)?
