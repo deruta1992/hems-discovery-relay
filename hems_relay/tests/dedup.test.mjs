@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createDiscoveryGate} from './relay.mjs';
+import {createDiscoveryGate} from '../relay.mjs';
 const accept = createDiscoveryGate();
 const a = Buffer.from('1081123405ff010ef0016201d600', 'hex');
 const b = Buffer.from(a);

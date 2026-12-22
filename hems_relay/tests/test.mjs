@@ -2,7 +2,7 @@ import {createSocket} from 'node:dgram';
 import {once} from 'node:events';
 import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import {start,discovery,validate} from './relay.mjs';
+import {start,discovery,validate} from '../relay.mjs';
 const d=Buffer.from('1081123405ff010ef0016201d600','hex');
 assert(discovery(d));
 for(const n of [0,4,7,10,11,12,13]){
