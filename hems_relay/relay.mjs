@@ -27,6 +27,9 @@ export function createDiscoveryGate() {
   };
 }
 
+export function sourceAllowed(o,r) {
+  return r.address===o.local_ip && (!o.source_port || r.port===o.source_port);
+}
 export function start(o,ready=()=>{}){
   validate(o);
   const rx=createSocket({type:'udp4',reuseAddr:true});
@@ -36,7 +39,7 @@ export function start(o,ready=()=>{}){
   function fail(e){console.error('UDP unavailable:',e.message);stop();process.exitCode=1}
   rx.on('error',fail);
   rx.on('message',(b,r)=>{
-    if (r.address !== o.local_ip || !discovery(b)) return;
+    if (!sourceAllowed(o,r) || !discovery(b)) return;
 
     if (!accept(b)) return;
 
