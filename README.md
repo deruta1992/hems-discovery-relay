@@ -1,5 +1,7 @@
 # HEMS Discovery Relay
 
+[![Relay tests](https://github.com/deruta1992/hems-discovery-relay/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/deruta1992/hems-discovery-relay/actions/workflows/test.yml)
+
 Home Assistant OS から別のサブネットにある ECHONET Lite 機器へ、探索要求を中継するアプリです。開発者の自宅で実機動作を確認しています。
 
 > **導入前に**  
@@ -75,6 +77,8 @@ observe_only: true
 - Pull Request は目的ごとに分け、変更理由と確認結果を記載してください。通信処理を変更した場合はテストを、設定を変更した場合は関連ドキュメントも更新してください。
 
 ## 本番コードとテスト
+
+GitHub Actions では、Pull Request の作成・更新時と main への push 時に、以下と同じスクリプトでビルド・単体テスト・模擬通信テストを実行します。[Relay tests](https://github.com/deruta1992/hems-discovery-relay/actions/workflows/test.yml) から手動実行もできます。
 
 - [hems_relay/relay.mjs](hems_relay/relay.mjs) が本番の実行コードです。Dockerfile はこのファイルだけをイメージにコピーします。
 - [hems_relay/tests/](hems_relay/tests/) にテストと実行スクリプトをまとめています。Docker ビルド時は対象外です。
