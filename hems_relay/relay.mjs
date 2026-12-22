@@ -15,9 +15,18 @@ export function validate(o){
     // No prefix information in the current options. Keep the conservative /24 guard.
     return privateIP && host!==0 && host!==255;
   };
-  if(!valid(o.local_ip)||!Array.isArray(o.targets)||!o.targets.length||o.targets.length>8||
-     !o.targets.every(ip=>valid(ip)&&ip!==o.local_ip)||typeof o.observe_only!=='boolean')
-    throw Error('Check local_ip, targets (1-8 private addresses) and observe_only');
+  const check = (key, ip) => {
+    if (!isIPv4(ip)) throw Error(key + ': expected an IPv4 address');
+    if (!valid(ip)) throw Error(key + ': use a supported private IPv4 address with final octet 1-254');
+  };
+  check('local_ip', o?.local_ip);
+  if (!Array.isArray(o.targets) || o.targets.length<1 || o.targets.length>8)
+    throw Error('targets: expected 1 to 8 addresses');
+  o.targets.forEach((ip,i)=>{
+    check('targets[' + i + ']', ip);
+    if(ip===o.local_ip) throw Error('targets[' + i + ']: must differ from local_ip');
+  });
+  if(typeof o.observe_only!=='boolean') throw Error('observe_only: expected true or false');
 }
 export function start(o,ready=()=>{}){
   validate(o);
