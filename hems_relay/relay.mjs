@@ -30,13 +30,13 @@ export function createDiscoveryGate() {
 export function sourceAllowed(o,r) {
   return r.address===o.local_ip && (!o.source_port || r.port===o.source_port);
 }
-export function start(o,ready=()=>{}){
+export function start(o,ready=()=>{},onFailure){
   validate(o);
   const rx=createSocket({type:'udp4',reuseAddr:true});
   const targets=[...new Set(o.targets)];
   const accept = createDiscoveryGate();
   function stop(){try{rx.close()}catch{}}
-  function fail(e){console.error('UDP unavailable:',e.message);stop();process.exitCode=1}
+  function fail(e){console.error('UDP unavailable:',e.message);stop();if(onFailure)onFailure(e);else process.exitCode=1}
   rx.on('error',fail);
   rx.on('message',(b,r)=>{
     if (!sourceAllowed(o,r) || !discovery(b)) return;
@@ -53,8 +53,33 @@ rx.bind(port,group,()=>{
   });
   return stop;
 }
+export function supervise(options, open=start, clock=globalThis) {
+  validate(options);
+  let stopped=false, timer, stable, close, delay=1000;
+  function connect(){
+    if(stopped) return;
+    let failed=false;
+    close=open(options,()=>{
+      if(!failed && !stopped) stable=clock.setTimeout(()=>{delay=1000},60000);
+    },()=>{
+      if(stopped || failed) return;
+      failed=true;
+      clock.clearTimeout(stable);
+      console.warn('Retry UDP bind and membership in',delay,'ms');
+      timer=clock.setTimeout(connect,delay);
+      delay=Math.min(60000,delay*2);
+    });
+  }
+  connect();
+  return ()=>{
+    stopped=true;
+    clock.clearTimeout(timer);
+    clock.clearTimeout(stable);
+    close?.();
+  };
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const stop=start(JSON.parse(readFileSync('/data/options.json','utf8')));
+  const stop=supervise(JSON.parse(readFileSync('/data/options.json','utf8')));
   process.once('SIGTERM',stop);process.once('SIGINT',stop);
 }
 
