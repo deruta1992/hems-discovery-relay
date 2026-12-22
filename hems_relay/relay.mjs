@@ -13,17 +13,33 @@ export function validate(o){
      !o.targets.every(ip=>valid(ip)&&ip!==o.local_ip)||typeof o.observe_only!=='boolean')
     throw Error('Check local_ip, targets (1-8 private addresses) and observe_only');
 }
+// Bound both memory and fan-out even when every datagram has a new TID.
+export function createDiscoveryGate() {
+  const recent = new Map();
+  return (packet, now = performance.now()) => {
+    for (const [key, time] of recent) {
+      if (now - time >= 500) recent.delete(key);
+    }
+    const key = packet.toString('hex');
+    if (recent.has(key) || recent.size >= 8) return false;
+    recent.set(key, now);
+    return true;
+  };
+}
+
 export function start(o,ready=()=>{}){
   validate(o);
   const rx=createSocket({type:'udp4',reuseAddr:true});
   const targets=[...new Set(o.targets)];
-  let last=-Infinity;
+  const accept = createDiscoveryGate();
   function stop(){try{rx.close()}catch{}}
   function fail(e){console.error('UDP unavailable:',e.message);stop();process.exitCode=1}
   rx.on('error',fail);
   rx.on('message',(b,r)=>{
-    if(r.address!==o.local_ip||!discovery(b)||performance.now()-last<500)return;
-    last=performance.now();
+    if (r.address !== o.local_ip || !discovery(b)) return;
+
+    if (!accept(b)) return;
+
     console.log('D6 TID='+b.readUInt16BE(2),o.observe_only?'observe':'relay',targets.join(','));
     if(!o.observe_only)for(const ip of targets)rx.send(b,port,ip,err=>{if(err)console.error(ip,err.message)});
   });
