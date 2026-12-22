@@ -8,7 +8,13 @@ export function discovery(b) {
     b.subarray(4).toString('hex').match(/^05ff[0-9a-f]{2}0ef00[01]6201d600$/)!==null;
 }
 export function validate(o){
-  const valid=(ip)=>isIPv4(ip)&&ip.startsWith('192.168.')&&![0,255].includes(+ip.split('.')[3]);
+  const valid = ip => {
+    if (!isIPv4(ip)) return false;
+    const [a,b,,host] = ip.split('.').map(Number);
+    const privateIP = a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168);
+    // No prefix information in the current options. Keep the conservative /24 guard.
+    return privateIP && host!==0 && host!==255;
+  };
   if(!valid(o.local_ip)||!Array.isArray(o.targets)||!o.targets.length||o.targets.length>8||
      !o.targets.every(ip=>valid(ip)&&ip!==o.local_ip)||typeof o.observe_only!=='boolean')
     throw Error('Check local_ip, targets (1-8 private addresses) and observe_only');
