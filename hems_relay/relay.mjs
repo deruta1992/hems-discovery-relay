@@ -27,6 +27,15 @@ export function createDiscoveryGate() {
   };
 }
 
+export function counters(){
+  const totals={requests:0,attempts:0,sent:0,errors:0};
+  return {
+    request(){totals.requests++},
+    attempt(){totals.attempts++},
+    result(error){if(error)totals.errors++;else totals.sent++},
+    snapshot(){return {...totals}}
+  };
+}
 export function sourceAllowed(o,r) {
   return r.address===o.local_ip && (!o.source_port || r.port===o.source_port);
 }
@@ -38,13 +47,24 @@ export function start(o,ready=()=>{},onFailure){
   function stop(){try{rx.close()}catch{}}
   function fail(e){console.error('UDP unavailable:',e.message);stop();if(onFailure)onFailure(e);else process.exitCode=1}
   rx.on('error',fail);
+  const metrics=counters();
+  const interval=setInterval(()=>console.log('UDP totals since bind',metrics.snapshot()),300000);
+  interval.unref();
+  rx.once('close',()=>clearInterval(interval));
   rx.on('message',(b,r)=>{
     if (!sourceAllowed(o,r) || !discovery(b)) return;
 
     if (!accept(b)) return;
 
     console.log('D6 TID='+b.readUInt16BE(2),o.observe_only?'observe':'relay',targets.join(','));
-    if(!o.observe_only)for(const ip of targets)rx.send(b,port,ip,err=>{if(err)console.error(ip,err.message)});
+    metrics.request();
+    if(!o.observe_only)for(const ip of targets){
+      metrics.attempt();
+      rx.send(b,port,ip,err=>{
+        metrics.result(err);
+        if(err)console.error('UDP send failed',ip,err.message);
+      });
+    }
   });
 rx.bind(port,group,()=>{
     try{rx.addMembership(group,o.local_ip)}catch(e){fail(e);return}
